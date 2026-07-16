@@ -1,62 +1,55 @@
 {
 	"name": "@19h47/combobox",
-	"version": "0.0.7",
-	"description": "Combobox and Listbox",
-	"main": "dist/main.js",
-	"scripts": {
-		"prod": "webpack --mode=production --config webpack/webpack.config.js",
-		"dev": "webpack --mode=development --config webpack/webpack.config.js",
-		"deploy": "yarn login && yarn prod && npm publish --access public",
-		"start": "webpack-dev-server --mode=development --hot --config webpack/webpack.config.js"
+	"version": "1.0.0",
+	"description": "Accessible editable combobox with list autocomplete (W3C APG)",
+	"keywords": [
+		"combobox",
+		"listbox",
+		"autocomplete",
+		"accessibility",
+		"a11y",
+		"ARIA",
+		"APG"
+	],
+	"homepage": "https://github.com/19h47/19h47-combobox#readme",
+	"bugs": {
+		"url": "https://github.com/19h47/19h47-combobox/issues"
 	},
 	"repository": {
 		"type": "git",
 		"url": "git://github.com/19h47/19h47-combobox.git"
 	},
-	"keywords": [
-		"combobox",
-		"listbox",
-		"ES6"
-	],
-	"author": "Jérémy Levron <jeremylevron@19h47.fr> (https://19h47.fr)",
 	"license": "ISC",
-	"bugs": {
-		"url": "https://github.com/19h47/19h47-combobox/issues"
+	"author": "Jérémy Levron <jeremylevron@19h47.fr> (https://19h47.fr)",
+	"type": "module",
+	"files": [
+		"dist"
+	],
+	"main": "./dist/combobox.umd.cjs",
+	"module": "./dist/combobox.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/combobox.js",
+			"require": "./dist/combobox.umd.cjs"
+		}
 	},
-	"homepage": "https://github.com/19h47/19h47-combobox#readme",
+	"scripts": {
+		"dev": "vite",
+		"test": "vitest run",
+		"build": "vite build && tsc && vite build --config vite.config.docs.js",
+		"build:docs": "vite build --config vite.config.docs.js",
+		"deploy": "pnpm login && pnpm run build && pnpm publish --access public --no-git-checks"
+	},
 	"devDependencies": {
-		"@19h47/prettier-config": "^1.0.0",
-		"@babel/core": "^7.12.9",
-		"@babel/eslint-plugin": "^7.12.1",
-		"@babel/plugin-proposal-class-properties": "^7.12.1",
-		"@babel/plugin-transform-runtime": "^7.12.1",
-		"@babel/preset-env": "^7.12.7",
-		"@babel/runtime": "^7.12.1",
-		"babel-eslint": "^10.1.0",
-		"babel-loader": "^8.2.2",
-		"clean-webpack-plugin": "^3.0.0",
-		"copy-webpack-plugin": "^6.3.2",
-		"eslint": "^7.14.0",
-		"eslint-config-airbnb-base": "^14.2.0",
-		"eslint-config-prettier": "^6.14.0",
-		"eslint-config-standard": "^16.0.2",
-		"eslint-import-resolver-webpack": "^0.13.0",
-		"eslint-loader": "^4.0.2",
-		"eslint-plugin-import": "^2.22.1",
-		"eslint-plugin-node": "^11.0.0",
-		"eslint-plugin-promise": "^4.2.1",
-		"eslint-plugin-standard": "^4.0.2",
-		"html-webpack-plugin": "^4.5.0",
-		"prettier": "^2.2.1",
-		"webpack": "4.44.2",
-		"webpack-cli": "3.3.12",
-		"webpack-dev-server": "^3.10.1",
-		"webpack-format-messages": "^2.0.6",
-		"webpack-merge": "^5.2.0",
-		"webpack-notifier": "^1.11.0"
+		"@19h47/prettier-config": "^2.0.0",
+		"happy-dom": "^20.10.6",
+		"prettier": "^3.9.5",
+		"typescript": "^7.0.2",
+		"vite": "^8.1.4",
+		"vitest": "^4.1.10"
 	},
-	"dependencies": {
-		"@19h47/keycode": "3.0.3",
-		"events": "^3.2.0"
-	}
+	"packageManager": "pnpm@10.12.1",
+	"prettier": "@19h47/prettier-config"
 }
