@@ -1,97 +1,268 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta http-equiv="X-UA-Compatible" content="ie=edge"/><title>Combobox Listbox</title><link rel="icon" type="image/png" href="file-cabinet.png"/><link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css" integrity="sha384-9aIt2nRpC12Uk9gS9baDl411NQApFmC26EwAOH8WgZl5MYYxFfc+NcPb1dKGj7Sk" crossorigin="anonymous"/><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.22.0/themes/prism.min.css" integrity="sha512-tN7Ec6zAFaVSG3TpNAKtk4DOHNpSwKHxxrsiw4GHKESGPs5njn/0sMCUMl2svV4wo4BK/rCP7juYz+zx+l6oeQ==" crossorigin="anonymous"/><style>.list-group-item[aria-selected='true'] {
-				color: #495057;
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta http-equiv="X-UA-Compatible" content="ie=edge" />
+		<title>Combobox — AD&amp;D 2e bestiary</title>
+		<link rel="icon" type="image/png" href="file-cabinet.png" />
+		<link
+			rel="stylesheet"
+			href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+			integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+			crossorigin="anonymous"
+		/>
+		<link
+			rel="stylesheet"
+			href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism.min.css"
+			integrity="sha384-rCCjoCPCsizaAAYVoz1Q0CmCTvnctK0JkfCSjx7IIxexTBg+uCKtFYycedUjMyA2"
+			crossorigin="anonymous"
+		/>
+
+		<style>
+			.list-group-item[aria-selected='true'] {
+				color: #212529;
 				text-decoration: none;
-				background-color: #f8f9fa;
+				background-color: #e9ecef;
+				border-color: #adb5bd;
 			}
 
-			ul[role='listbox'] {
-				/* display: none; */
+			ul[role='listbox']:not(.is-active) {
+				display: none !important;
+				max-height: 16rem;
+				overflow: auto;
 			}
 
 			ul[role='listbox'].is-active {
-				display: block;
-			}</style></head><body><div class="container"><div class="row my-5"><div class="col-12"><h1 class="m-0"><a href="https://github.com/19h47/19h47-combobox">Combobox</a></h1></div></div><div class="row"><div class="col-12"><div class="border p-3"><label class="h3 mb-3 d-block" for="combobox">State</label><div class="input-group mt-3"><input id="combobox" class="form-control" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="listbox" autocomplete="off" placeholder="State"/></div><ul id="listbox" class="list-group mt-3" role="listbox" aria-label="States" tabindex="-1"><li class="list-group-item list-group-item-action" id="alabama" role="option" aria-posinset="1" aria-setsize="56">Alabama</li><li class="list-group-item list-group-item-action" id="alaska" role="option" aria-posinset="2" aria-setsize="56">Alaska</li><li class="list-group-item list-group-item-action" id="lb1-as" role="option" aria-posinset="3" aria-setsize="56">American Samoa</li><li class="list-group-item list-group-item-action" id="lb1-az" role="option" aria-posinset="4" aria-setsize="56">Arizona</li><li class="list-group-item list-group-item-action" id="lb1-ar" role="option" aria-posinset="5" aria-setsize="56">Arkansas</li><li class="list-group-item list-group-item-action" id="lb1-ca" role="option" aria-posinset="6" aria-setsize="56">California</li><li class="list-group-item list-group-item-action" id="lb1-co" role="option" aria-posinset="7" aria-setsize="56">Colorado</li><li class="list-group-item list-group-item-action" id="lb1-ct" role="option" aria-posinset="8" aria-setsize="56">Connecticut</li><li class="list-group-item list-group-item-action" id="lb1-de" role="option" aria-posinset="9" aria-setsize="56">Delaware</li><li class="list-group-item list-group-item-action" id="lb1-dc" role="option" aria-posinset="10" aria-setsize="56">District of Columbia</li><li class="list-group-item list-group-item-action" id="lb1-fl" role="option" aria-posinset="11" aria-setsize="56">Florida</li><li class="list-group-item list-group-item-action" id="lb1-ga" role="option" aria-posinset="12" aria-setsize="56">Georgia</li><li class="list-group-item list-group-item-action" id="lb1-gm" role="option" aria-posinset="13" aria-setsize="56">Guam</li><li class="list-group-item list-group-item-action" id="lb1-hi" role="option" aria-posinset="14" aria-setsize="56">Hawaii</li><li class="list-group-item list-group-item-action" id="lb1-id" role="option" aria-posinset="15" aria-setsize="56">Idaho</li><li class="list-group-item list-group-item-action" id="lb1-il" role="option" aria-posinset="16" aria-setsize="56">Illinois</li><li class="list-group-item list-group-item-action" id="lb1-in" role="option" aria-posinset="17" aria-setsize="56">Indiana</li><li class="list-group-item list-group-item-action" id="lb1-ia" role="option" aria-posinset="18" aria-setsize="56">Iowa</li><li class="list-group-item list-group-item-action" id="lb1-ks" role="option" aria-posinset="19" aria-setsize="56">Kansas</li><li class="list-group-item list-group-item-action" id="lb1-ky" role="option" aria-posinset="20" aria-setsize="56">Kentucky</li><li class="list-group-item list-group-item-action" id="lb1-la" role="option" aria-posinset="21" aria-setsize="56">Louisiana</li><li class="list-group-item list-group-item-action" id="lb1-me" role="option" aria-posinset="22" aria-setsize="56">Maine</li><li class="list-group-item list-group-item-action" id="lb1-md" role="option" aria-posinset="23" aria-setsize="56">Maryland</li><li class="list-group-item list-group-item-action" id="lb1-ma" role="option" aria-posinset="24" aria-setsize="56">Massachusetts</li><li class="list-group-item list-group-item-action" id="lb1-mi" role="option" aria-posinset="25" aria-setsize="56">Michigan</li><li class="list-group-item list-group-item-action" id="lb1-mn" role="option" aria-posinset="26" aria-setsize="56">Minnesota</li><li class="list-group-item list-group-item-action" id="lb1-ms" role="option" aria-posinset="27" aria-setsize="56">Mississippi</li><li class="list-group-item list-group-item-action" id="lb1-mo" role="option" aria-posinset="28" aria-setsize="56">Missouri</li><li class="list-group-item list-group-item-action" id="lb1-mt" role="option" aria-posinset="29" aria-setsize="56">Montana</li><li class="list-group-item list-group-item-action" id="lb1-ne" role="option" aria-posinset="30" aria-setsize="56">Nebraska</li><li class="list-group-item list-group-item-action" id="lb1-nv" role="option" aria-posinset="31" aria-setsize="56">Nevada</li><li class="list-group-item list-group-item-action" id="lb1-nh" role="option" aria-posinset="32" aria-setsize="56">New Hampshire</li><li class="list-group-item list-group-item-action" id="lb1-nj" role="option" aria-posinset="33" aria-setsize="56">New Jersey</li><li class="list-group-item list-group-item-action" id="lb1-nm" role="option" aria-posinset="34" aria-setsize="56">New Mexico</li><li class="list-group-item list-group-item-action" id="lb1-ny" role="option" aria-posinset="35" aria-setsize="56">New York</li><li class="list-group-item list-group-item-action" id="lb1-nc" role="option" aria-posinset="36" aria-setsize="56">North Carolina</li><li class="list-group-item list-group-item-action" id="lb1-nd" role="option" aria-posinset="37" aria-setsize="56">North Dakota</li><li class="list-group-item list-group-item-action" id="lb1-mp" role="option" aria-posinset="38" aria-setsize="56">Northern Marianas Islands</li><li class="list-group-item list-group-item-action" id="lb1-oh" role="option" aria-posinset="39" aria-setsize="56">Ohio</li><li class="list-group-item list-group-item-action" id="lb1-ok" role="option" aria-posinset="40" aria-setsize="56">Oklahoma</li><li class="list-group-item list-group-item-action" id="lb1-or" role="option" aria-posinset="41" aria-setsize="56">Oregon</li><li class="list-group-item list-group-item-action" id="lb1-pa" role="option" aria-posinset="42" aria-setsize="56">Pennsylvania</li><li class="list-group-item list-group-item-action" id="lb1-pr" role="option" aria-posinset="43" aria-setsize="56">Puerto Rico</li><li class="list-group-item list-group-item-action" id="lb1-ri" role="option" aria-posinset="44" aria-setsize="56">Rhode Island</li><li class="list-group-item list-group-item-action" id="lb1-sc" role="option" aria-posinset="45" aria-setsize="56">South Carolina</li><li class="list-group-item list-group-item-action" id="lb1-sd" role="option" aria-posinset="46" aria-setsize="56">South Dakota</li><li class="list-group-item list-group-item-action" id="lb1-tn" role="option" aria-posinset="47" aria-setsize="56">Tennessee</li><li class="list-group-item list-group-item-action" id="lb1-tx" role="option" aria-posinset="48" aria-setsize="56">Texas</li><li class="list-group-item list-group-item-action" id="lb1-ut" role="option" aria-posinset="49" aria-setsize="56">Utah</li><li class="list-group-item list-group-item-action" id="lb1-ve" role="option" aria-posinset="50" aria-setsize="56">Vermont</li><li class="list-group-item list-group-item-action" id="lb1-va" role="option" aria-posinset="51" aria-setsize="56">Virginia</li><li class="list-group-item list-group-item-action" id="lb1-vi" role="option" aria-posinset="52" aria-setsize="56">Virgin Islands</li><li class="list-group-item list-group-item-action" id="lb1-wa" role="option" aria-posinset="53" aria-setsize="56">Washington</li><li class="list-group-item list-group-item-action" id="lb1-wv" role="option" aria-posinset="54" aria-setsize="56">West Virginia</li><li class="list-group-item list-group-item-action" id="lb1-wi" role="option" aria-posinset="55" aria-setsize="56">Wisconsin</li><li class="list-group-item list-group-item-action" id="lb1-wy" role="option" aria-posinset="56" aria-setsize="56">Wyoming</li></ul></div></div></div></div><script src="main.js"></script><script>window.addEventListener('load', () => {
-				const $combobox = document.querySelector('[role="combobox"]');
-				const $button = document.querySelector('.js-button');
-				const $listbox = document.querySelector('[role="listbox"]');
+				display: block !important;
+				max-height: 16rem;
+				overflow: auto;
+			}
 
-				const states = [
-					'Alabama',
-					'Alaska',
-					'American Samoa',
-					'Arizona',
-					'Arkansas',
-					'California',
-					'Colorado',
-					'Connecticut',
-					'Delaware',
-					'District Of Columbia',
-					'Federated States Of Micronesia',
-					'Florida',
-					'Georgia',
-					'Guam',
-					'Hawaii',
-					'Idaho',
-					'Illinois',
-					'Indiana',
-					'Iowa',
-					'Kansas',
-					'Kentucky',
-					'Louisiana',
-					'Maine',
-					'Marshall Islands',
-					'Maryland',
-					'Massachusetts',
-					'Michigan',
-					'Minnesota',
-					'Mississippi',
-					'Missouri',
-					'Montana',
-					'Nebraska',
-					'Nevada',
-					'New Hampshire',
-					'New Jersey',
-					'New Mexico',
-					'New York',
-					'North Carolina',
-					'North Dakota',
-					'Northern Mariana Islands',
-					'Ohio',
-					'Oklahoma',
-					'Oregon',
-					'Palau',
-					'Pennsylvania',
-					'Puerto Rico',
-					'Rhode Island',
-					'South Carolina',
-					'South Dakota',
-					'Tennessee',
-					'Texas',
-					'Utah',
-					'Vermont',
-					'Virgin Islands',
-					'Virginia',
-					'Washington',
-					'West Virginia',
-					'Wisconsin',
-					'Wyoming',
-				];
+			.Combobox {
+				display: flex;
+				gap: 0.25rem;
+			}
 
-				const combobox = new Combobox.default($combobox, $listbox, {
-					clear: false,
-					search: input => {
-						if (input.length < 1) {
-							return states;
-						}
+			.Combobox__button {
+				flex-shrink: 0;
+			}
 
-						return (result = states.filter(state => {
-							return state.toLowerCase().startsWith(input.toLowerCase());
-						}));
-					},
-				});
+			.EventLog {
+				font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+				font-size: 0.85rem;
+				max-height: 10rem;
+				overflow-y: auto;
+			}
+		</style>
+		<script type="module" crossorigin src="./assets/index-aBzRxUTV.js"></script>
+	</head>
 
-				combobox.on('Combobox.onupdate', ({ results, selectedIndex, value }) =>
-					console.log({ results, selectedIndex, value }),
-				);
-				combobox.init();
-			});</script></body></html>
+	<body>
+		<div class="container py-5">
+			<div class="row mb-4">
+				<div class="col-lg-8">
+					<h1 class="mb-2">
+						<a href="https://github.com/19h47/19h47-combobox">@19h47/combobox</a>
+					</h1>
+					<p class="lead mb-0">
+						Editable combobox with
+						<strong>list autocomplete</strong>
+						(manual selection), illustrated with an AD&amp;D 2<sup>nd</sup> edition
+						bestiary — local filter and async
+						<code>fetch</code>.
+					</p>
+				</div>
+			</div>
+
+			<div class="row g-4">
+				<div class="col-lg-6">
+					<section class="border rounded p-3 h-100" aria-labelledby="local-label">
+						<h2 class="h4" id="local-label">Undermountain bestiary</h2>
+						<p class="text-muted small">
+							Synchronous <code>search</code> over a local AD&amp;D 2e monster list,
+							with an optional open button (<code>tabindex="-1"</code>).
+						</p>
+
+						<label class="form-label fw-semibold" for="combobox-local">Monster</label>
+						<div class="Combobox">
+							<input
+								id="combobox-local"
+								class="form-control"
+								type="text"
+								role="combobox"
+								aria-autocomplete="list"
+								aria-expanded="false"
+								aria-controls="listbox-local"
+								autocomplete="off"
+								placeholder="e.g. Mind Flayer"
+							/>
+							<button
+								id="button-local"
+								class="btn btn-outline-secondary Combobox__button"
+								type="button"
+								tabindex="-1"
+								aria-label="Monsters"
+								aria-controls="listbox-local"
+								aria-expanded="false"
+							>
+								▼
+							</button>
+						</div>
+
+						<ul
+							id="listbox-local"
+							class="list-group mt-2"
+							role="listbox"
+							aria-label="AD&amp;D 2e monsters"
+						></ul>
+
+						<pre
+							class="bg-light border rounded p-3 mt-3 mb-0 small"
+						><code class="language-javascript">const combobox = new Combobox($input, $listbox, {
+  button,
+  search: input => {
+    if (input.length &lt; 1) return monsters;
+    return monsters.filter(name =>
+      name.toLowerCase().startsWith(input.toLowerCase()),
+    );
+  },
+});
+
+combobox.init();</code></pre>
+					</section>
+				</div>
+
+				<div class="col-lg-6">
+					<section class="border rounded p-3 h-100" aria-labelledby="api-label">
+						<h2 class="h4" id="api-label">Scroll of summoning</h2>
+						<p class="text-muted small">
+							Same pattern with an asynchronous
+							<code>search</code>
+							that
+							<code>fetch</code>es the bestiary JSON — stale responses are ignored.
+						</p>
+
+						<label class="form-label fw-semibold" for="combobox-api">Monster</label>
+						<input
+							id="combobox-api"
+							class="form-control"
+							type="text"
+							role="combobox"
+							aria-autocomplete="list"
+							aria-expanded="false"
+							aria-controls="listbox-api"
+							autocomplete="off"
+							placeholder="e.g. Quaggoth"
+						/>
+
+						<ul
+							id="listbox-api"
+							class="list-group mt-2"
+							role="listbox"
+							aria-label="Monsters from API"
+						></ul>
+
+						<p class="small text-muted mt-2 mb-1" id="api-status" aria-live="polite">
+							Idle
+						</p>
+						<div
+							id="api-log"
+							class="EventLog bg-light border rounded p-2"
+							aria-label="API event log"
+						></div>
+
+						<pre
+							class="bg-light border rounded p-3 mt-3 mb-0 small"
+						><code class="language-javascript">const combobox = new Combobox($input, $listbox, {
+  search: async input => {
+    const response = await fetch(monstersUrl);
+    const monsters = await response.json();
+
+    if (input.length &lt; 1) return monsters;
+
+    return monsters.filter(name =>
+      name.toLowerCase().startsWith(input.toLowerCase()),
+    );
+  },
+});</code></pre>
+					</section>
+				</div>
+			</div>
+
+			<div class="row mt-4 g-4">
+				<div class="col-lg-6">
+					<section class="border rounded p-3" aria-labelledby="keys-label">
+						<h2 class="h5" id="keys-label">Keyboard (APG list autocomplete)</h2>
+						<div class="table-responsive">
+							<table class="table table-sm mb-0">
+								<thead>
+									<tr>
+										<th scope="col">Key</th>
+										<th scope="col">Action</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td><kbd>↓</kbd></td>
+										<td>Open list and move to first option</td>
+									</tr>
+									<tr>
+										<td><kbd>Alt</kbd> + <kbd>↓</kbd></td>
+										<td>Open list without selecting</td>
+									</tr>
+									<tr>
+										<td><kbd>↑</kbd></td>
+										<td>Open list and move to last option</td>
+									</tr>
+									<tr>
+										<td><kbd>Enter</kbd></td>
+										<td>Choose focused option, or close</td>
+									</tr>
+									<tr>
+										<td><kbd>Escape</kbd></td>
+										<td>Close list, or clear field if already closed</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+				</div>
+
+				<div class="col-lg-6">
+					<section class="border rounded p-3" aria-labelledby="aria-label-heading">
+						<h2 class="h5" id="aria-label-heading">ARIA checklist</h2>
+						<ul class="small mb-0">
+							<li>
+								<code>role="combobox"</code> +
+								<code>aria-autocomplete="list"</code> on the input
+							</li>
+							<li>
+								<code>aria-controls</code> / <code>aria-expanded</code> on input
+								(and button)
+							</li>
+							<li>
+								<code>role="listbox"</code> + options with
+								<code>aria-selected</code> when active
+							</li>
+							<li>
+								<code>aria-activedescendant</code> on the input while navigating
+							</li>
+						</ul>
+					</section>
+				</div>
+			</div>
+		</div>
+
+		<script
+			src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"
+			integrity="sha384-xAgN7OCsK5s0d3G18tqRYrxy8hWsPA14E26TMh7Mi9ZM09vaz4EA0DBTl+80F5yC"
+			crossorigin="anonymous"
+		></script>
+		<script
+			src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js"
+			integrity="sha384-Uq05+JLko69eOiPr39ta9bh7kld5PKZoU+fF7g0EXTAriEollhZ+DrN8Q/Oi8J2Q"
+			crossorigin="anonymous"
+		></script>
+	</body>
+</html>
