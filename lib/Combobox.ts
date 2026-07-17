@@ -1,440 +1,420 @@
 import Props from './Props';
+import Keyboard from './keyboard';
+import {
+	EVENTS,
+	type EmptyDetail,
+	type EventName,
+	type HideOptions,
+	type Mode,
+	type OnSelect,
+	type Option,
+	type Options,
+	type Render,
+	type RunOptions,
+	type SearchFn,
+	type SearchResult,
+	type SelectDetail,
+	type SelectMode,
+	type Write,
+} from './types';
 
-const BASE_CLASS = 'Combobox';
 const ACTIVE_CLASS = 'is-active';
 const LOADING_CLASS = 'is-loading';
 
-export type SearchFn = (value: string) => string[] | Promise<string[]>;
-export type SetValueFn = (input: HTMLInputElement, value: string) => void;
-export type GetValueFn = (result: string, props: Props) => string;
-
-export type ComboboxUpdateDetail = {
-	results: string[];
-	selectedIndex: number;
-	value: string;
-};
-
-export type ComboboxSubmitDetail = {
-	selectedResult: string | undefined;
-};
-
-export interface ComboboxOptions {
-	search: SearchFn;
-	autoselect?: boolean;
-	setValue?: SetValueFn;
-	getValue?: GetValueFn;
-	/** Optional open button (APG). Markup stays in the consumer HTML. */
-	button?: HTMLButtonElement | null;
-	/** @deprecated Use `button`. */
-	$button?: HTMLButtonElement | null;
-}
-
-/**
- * Editable combobox with list autocomplete, aligned with the W3C APG pattern:
- * https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/
- */
 export default class Combobox {
-	$input: HTMLInputElement;
-	$listbox: HTMLElement;
-	$button: HTMLButtonElement | null = null;
+	input: HTMLInputElement;
+	listbox: HTMLElement;
+	button: HTMLButtonElement | null = null;
 
-	selectedIndex = -1;
-	results: string[] = [];
+	index = -1;
+	options: Option[] = [];
 	value = '';
 	loading = false;
 	expanded = false;
 
-	search: (value: string) => Promise<string[]>;
+	mode: Mode;
+	selectMode: SelectMode;
+	search: SearchFn;
 	autoselect: boolean;
 	autocomplete: string;
-	getValue: GetValueFn;
-	setValue: SetValueFn;
+	debounce: number;
+	minLength: number;
+	openOnEmpty: boolean;
+	render: Render;
+	write: Write;
+	onSelect: OnSelect | null;
 
 	private searchId = 0;
+	private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+	private abortController: AbortController | null = null;
+	private readonly keyboard: Keyboard;
 
-	constructor($input: HTMLInputElement, $listbox: HTMLElement, options: ComboboxOptions) {
+	constructor(input: HTMLInputElement, listbox: HTMLElement, options: Options) {
 		const {
 			search,
+			mode = 'managed',
+			selectMode = 'value',
+			onSelect = null,
+			debounce = 0,
+			minLength = 0,
+			openOnEmpty = false,
 			autoselect = false,
-			setValue = (input, value) => {
-				input.value = value;
+			write = (el, value) => {
+				el.value = value;
 			},
-			getValue = (result, props) => `<li ${props}>${result}</li>`,
+			render = (result, props) => `<li${props}>${result}</li>`,
 			button = null,
-			$button = null,
 		} = options;
 
-		this.$input = $input;
-		this.$listbox = $listbox;
-		this.$button = button ?? $button;
+		this.input = input;
+		this.listbox = listbox;
+		this.button = button;
 
-		this.results = [...this.$listbox.querySelectorAll('[role="option"]')].map(option =>
-			(option.textContent ?? '').trim(),
-		);
-
-		this.search = (value: string) => Promise.resolve(search(value));
+		this.mode = mode;
+		this.selectMode = selectMode;
+		this.onSelect = onSelect;
+		this.debounce = Math.max(0, debounce);
+		this.minLength = Math.max(0, minLength);
+		this.openOnEmpty = openOnEmpty;
+		this.search = search;
 		this.autoselect = autoselect;
-		this.autocomplete = this.$input.getAttribute('aria-autocomplete') || 'list';
+		this.autocomplete = this.input.getAttribute('aria-autocomplete') || 'list';
+		this.render = render;
+		this.write = write;
 
-		this.getValue = getValue;
-		this.setValue = setValue;
+		this.keyboard = new Keyboard(this);
+		this.sync(-1);
 	}
 
-	get hasVisualFocus(): boolean {
-		return -1 < this.selectedIndex;
+	/** Whether an option has visual focus (`aria-activedescendant`). */
+	get focused(): boolean {
+		return -1 < this.index;
 	}
 
 	init(): void {
-		this.$button = this.resolveButton(this.$button);
-		this.hideListbox({ force: true, clearResults: false });
-		this.update();
-		this.initEvents();
+		this.button = this.resolveButton(this.button);
+		this.hide({ force: true, clear: false });
+		this.bind();
 	}
 
-	/** Find the optional open button linked through `aria-controls`. */
+	destroy(): void {
+		this.searchId += 1;
+		this.clearDebounce();
+		this.abort();
+
+		this.input.removeEventListener('input', this.onInput);
+		this.input.removeEventListener('keydown', this.keyboard.handle);
+		this.input.removeEventListener('click', this.onInputClick);
+		this.input.removeEventListener('focus', this.onFocus);
+		this.input.removeEventListener('blur', this.onBlur);
+		this.listbox.removeEventListener('mousedown', this.onListboxMousedown);
+		this.listbox.removeEventListener('click', this.onListboxClick);
+		this.button?.removeEventListener('mousedown', this.onButtonMousedown);
+		this.button?.removeEventListener('click', this.onButtonClick);
+		document.removeEventListener('click', this.onDocumentClick);
+	}
+
+	show(): void {
+		this.listbox.classList.add(ACTIVE_CLASS);
+		this.listbox.removeAttribute('hidden');
+		this.expand();
+	}
+
+	hide({ force = false, clear = true }: HideOptions = {}): void {
+		if (!force && !this.expanded) {
+			return;
+		}
+
+		const selected = this.options[this.index];
+
+		if (this.autoselect && selected && 'value' === this.selectMode) {
+			const { value } = selected;
+
+			this.write(this.input, value);
+			this.value = value;
+		}
+
+		this.index = -1;
+
+		if (clear) {
+			this.clear();
+		} else {
+			this.options.forEach(({ element }) => {
+				element.setAttribute('aria-selected', 'false');
+			});
+		}
+
+		this.clearActiveDescendant();
+		this.listbox.classList.remove(ACTIVE_CLASS);
+		this.listbox.setAttribute('hidden', '');
+		this.input.setAttribute('aria-expanded', 'false');
+		this.button?.setAttribute('aria-expanded', 'false');
+		this.expanded = false;
+	}
+
+	/** Accept the visually focused option (Enter / click / Tab). */
+	select = (): void => {
+		const option = this.options[this.index] ?? null;
+		const detail = this.detail(option, this.index);
+
+		if (option && 'value' === this.selectMode) {
+			const { value } = option;
+
+			this.write(this.input, value);
+			this.value = value;
+		}
+
+		this.onSelect?.(detail);
+		this.emit(EVENTS.submit, detail);
+		this.hide({ force: true });
+	};
+
+	/**
+	 * Find the optional open button linked through `aria-controls`
+	 * (space-separated id list supported).
+	 */
 	private resolveButton(explicit: HTMLButtonElement | null): HTMLButtonElement | null {
 		if (explicit instanceof HTMLButtonElement) {
 			return explicit;
 		}
 
-		const listboxId = this.$listbox.id;
+		const { id } = this.listbox;
 
-		if (!listboxId) {
+		if (!id) {
 			return null;
 		}
 
-		const escaped =
-			typeof CSS !== 'undefined' && 'escape' in CSS ? CSS.escape(listboxId) : listboxId;
+		const buttons = document.querySelectorAll<HTMLButtonElement>('button[aria-controls]');
 
-		return document.querySelector<HTMLButtonElement>(`button[aria-controls="${escaped}"]`);
-	}
+		for (const button of buttons) {
+			const controls = button.getAttribute('aria-controls');
 
-	initEvents(): void {
-		this.$input.addEventListener('input', this.handleInput);
-		this.$input.addEventListener('keydown', this.handleKeydown);
-		this.$input.addEventListener('click', this.handleInputClick);
-		this.$input.addEventListener('focus', this.handleFocus);
-		this.$input.addEventListener('blur', this.handleBlur);
+			if (!controls) {
+				continue;
+			}
 
-		this.$listbox.addEventListener('mousedown', this.handleMousedown);
-		this.$listbox.addEventListener('click', this.handleClick);
+			const ids = controls.trim().split(/\s+/);
 
-		if (this.$button) {
-			this.$button.addEventListener('mousedown', this.handleButtonMouseDown);
-			this.$button.addEventListener('click', this.handleButtonClick);
+			if (ids.includes(id)) {
+				return button;
+			}
 		}
 
-		document.addEventListener('click', this.handleDocumentClick);
+		return null;
 	}
 
-	destroy(): void {
-		this.searchId += 1;
+	private bind(): void {
+		this.input.addEventListener('input', this.onInput);
+		this.input.addEventListener('keydown', this.keyboard.handle);
+		this.input.addEventListener('click', this.onInputClick);
+		this.input.addEventListener('focus', this.onFocus);
+		this.input.addEventListener('blur', this.onBlur);
 
-		this.$input.removeEventListener('input', this.handleInput);
-		this.$input.removeEventListener('keydown', this.handleKeydown);
-		this.$input.removeEventListener('click', this.handleInputClick);
-		this.$input.removeEventListener('focus', this.handleFocus);
-		this.$input.removeEventListener('blur', this.handleBlur);
-		this.$listbox.removeEventListener('mousedown', this.handleMousedown);
-		this.$listbox.removeEventListener('click', this.handleClick);
-		this.$button?.removeEventListener('mousedown', this.handleButtonMouseDown);
-		this.$button?.removeEventListener('click', this.handleButtonClick);
-		document.removeEventListener('click', this.handleDocumentClick);
+		this.listbox.addEventListener('mousedown', this.onListboxMousedown);
+		this.listbox.addEventListener('click', this.onListboxClick);
+
+		if (this.button) {
+			this.button.addEventListener('mousedown', this.onButtonMousedown);
+			this.button.addEventListener('click', this.onButtonClick);
+		}
+
+		document.addEventListener('click', this.onDocumentClick);
 	}
 
-	private isComboboxTarget(target: EventTarget | null): boolean {
+	private isTarget(target: EventTarget | null): boolean {
 		if (!(target instanceof Node)) {
 			return false;
 		}
 
 		return (
-			this.$input === target ||
-			this.$input.contains(target) ||
-			this.$listbox === target ||
-			this.$listbox.contains(target) ||
-			this.$button === target ||
-			!!this.$button?.contains(target)
+			this.input === target ||
+			this.input.contains(target) ||
+			this.listbox === target ||
+			this.listbox.contains(target) ||
+			this.button === target ||
+			!!this.button?.contains(target)
 		);
 	}
 
-	handleDocumentClick = (event: MouseEvent): void => {
-		if (this.isComboboxTarget(event.target)) {
+	private onDocumentClick = ({ target }: MouseEvent): void => {
+		if (this.isTarget(target)) {
 			return;
 		}
 
-		this.hideListbox({ force: true });
+		this.hide({ force: true });
 	};
 
-	handleMousedown = (event: MouseEvent): void => {
-		// Keep focus on the textbox when clicking an option (aria-activedescendant pattern).
+	private onListboxMousedown = (event: MouseEvent): void => {
+		// Keep focus on the textbox (aria-activedescendant pattern).
 		event.preventDefault();
 	};
 
-	handleKeydown = (event: KeyboardEvent): void => {
-		if (event.ctrlKey || event.shiftKey) {
-			return;
-		}
-
-		switch (event.key) {
-			case 'Enter':
-				this.onEnter(event);
-				break;
-			case 'ArrowDown':
-				void this.onArrowDown(event);
-				break;
-			case 'ArrowUp':
-				void this.onArrowUp(event);
-				break;
-			case 'Escape':
-				this.onEscape(event);
-				break;
-			case 'Tab':
-				this.onTab();
-				break;
-			case 'Home':
-				this.onHome(event);
-				break;
-			case 'End':
-				this.onEnd(event);
-				break;
-			case 'ArrowLeft':
-			case 'ArrowRight':
-				this.clearVisualFocus();
-				break;
-			default:
-				break;
-		}
-	};
-
-	handleInput = ({ target }: Event): void => {
+	private onInput = ({ target }: Event): void => {
 		if (!(target instanceof HTMLInputElement)) {
 			return;
 		}
 
-		this.value = target.value;
-		this.clearVisualFocus();
-		void this.updateListbox(this.value);
+		const { value } = target;
+
+		this.value = value;
+		this.blurOption();
+		this.schedule(value);
 	};
 
-	handleInputClick = (event: MouseEvent): void => {
+	private onInputClick = (event: MouseEvent): void => {
 		event.stopPropagation();
-		void this.toggleListbox();
+		void this.toggle();
 	};
 
-	handleButtonMouseDown = (event: MouseEvent): void => {
-		// Keep focus on the textbox (do not blur before click toggles the listbox).
+	private onButtonMousedown = (event: MouseEvent): void => {
 		event.preventDefault();
 	};
 
-	handleButtonClick = (event: MouseEvent): void => {
+	private onButtonClick = (event: MouseEvent): void => {
 		event.preventDefault();
 		event.stopPropagation();
-		void this.toggleListbox().then(() => {
-			this.$input.focus();
+		void this.toggle().then(() => {
+			this.input.focus();
 		});
 	};
 
-	handleClick = ({ target }: MouseEvent): void => {
+	private onListboxClick = ({ target }: MouseEvent): void => {
 		if (!(target instanceof Element)) {
 			return;
 		}
 
-		const result = target.closest('[aria-posinset]');
+		const option = target.closest<HTMLElement>('[role="option"]');
 
-		if (!result) {
+		if (!option || !this.listbox.contains(option)) {
 			return;
 		}
 
-		this.selectedIndex = parseInt(result.getAttribute('aria-posinset') ?? '0', 10) - 1;
-		const selectedResult = this.results[this.selectedIndex];
+		let index = this.options.findIndex(({ element }) => element === option);
 
+		if (0 > index) {
+			this.sync(-1);
+			index = this.options.findIndex(({ element }) => element === option);
+
+			if (0 > index) {
+				return;
+			}
+		}
+
+		this.index = index;
 		this.select();
-		this.dispatch('Combobox.submit', { selectedResult });
 	};
 
-	handleFocus = ({ target }: FocusEvent): void => {
+	private onFocus = ({ target }: FocusEvent): void => {
 		if (!(target instanceof HTMLInputElement)) {
 			return;
 		}
 
-		this.value = target.value;
-		this.clearVisualFocus();
+		const { value } = target;
+
+		this.value = value;
+		this.blurOption();
 	};
 
-	handleBlur = (event: FocusEvent): void => {
-		if (this.isComboboxTarget(event.relatedTarget)) {
+	private onBlur = ({ relatedTarget }: FocusEvent): void => {
+		if (this.isTarget(relatedTarget)) {
 			return;
 		}
-
-		// Outside click is handled by handleDocumentClick; blur alone must not fight the button.
 	};
 
-	async toggleListbox(): Promise<void> {
+	private async toggle(): Promise<void> {
 		if (this.expanded) {
-			this.hideListbox({ force: true });
+			this.hide({ force: true });
 			return;
 		}
 
 		const opened = await this.ensureOpen();
 
 		if (opened) {
-			this.clearVisualFocus();
+			this.blurOption();
 		}
 	}
 
-	onEnter(event: KeyboardEvent): void {
-		if (!this.expanded && !this.hasVisualFocus) {
+	/** Clear visual focus without closing the listbox. */
+	blurOption(): void {
+		if (!this.focused) {
+			this.clearActiveDescendant();
 			return;
 		}
 
-		event.preventDefault();
-
-		if (this.hasVisualFocus) {
-			const selectedResult = this.results[this.selectedIndex];
-
-			this.select();
-			this.dispatch('Combobox.submit', { selectedResult });
-			return;
-		}
-
-		this.hideListbox({ force: true });
+		this.index = -1;
+		this.refresh(this.index);
 	}
 
-	async onArrowDown(event: KeyboardEvent): Promise<void> {
-		event.preventDefault();
+	/** Sync ARIA on existing options, then announce active descendant. */
+	refresh(index: number): void {
+		this.sync(index);
+		this.active(index);
 
-		const opened = await this.ensureOpen();
+		const { options, value } = this;
 
-		if (!opened) {
-			return;
-		}
-
-		// Alt + Down Arrow: open without moving focus or changing selection.
-		if (event.altKey) {
-			this.clearVisualFocus();
-			return;
-		}
-
-		if (this.hasVisualFocus) {
-			this.selectedIndex =
-				this.selectedIndex + 1 > this.results.length - 1 ? 0 : this.selectedIndex + 1;
-		} else {
-			this.selectedIndex = 0;
-		}
-
-		this.handleUpdate(this.results, this.selectedIndex);
+		this.emit(EVENTS.update, { options, index, value });
 	}
 
-	async onArrowUp(event: KeyboardEvent): Promise<void> {
-		event.preventDefault();
+	/** Build managed option markup from string labels. */
+	private build(index: number, labels: string[]): void {
+		this.listbox.innerHTML = '';
 
-		const opened = await this.ensureOpen();
+		const { length } = labels;
+		const { id } = this.listbox;
 
-		if (!opened) {
-			return;
-		}
+		labels.forEach((label, i) => {
+			const props = new Props(i, index, id, length);
 
-		// Alt + Up Arrow: open without moving focus (APG optional pairing with Alt+Down).
-		if (event.altKey) {
-			this.clearVisualFocus();
-			return;
-		}
-
-		if (this.hasVisualFocus) {
-			this.selectedIndex =
-				0 > this.selectedIndex - 1 ? this.results.length - 1 : this.selectedIndex - 1;
-		} else {
-			this.selectedIndex = this.results.length - 1;
-		}
-
-		this.handleUpdate(this.results, this.selectedIndex);
-	}
-
-	onEscape(event: KeyboardEvent): void {
-		event.preventDefault();
-
-		if (this.expanded) {
-			this.hideListbox({ force: true });
-			return;
-		}
-
-		this.setValue(this.$input, '');
-		this.value = '';
-	}
-
-	onTab(): void {
-		if (this.hasVisualFocus) {
-			const selectedResult = this.results[this.selectedIndex];
-
-			this.select();
-			this.dispatch('Combobox.submit', { selectedResult });
-			return;
-		}
-
-		this.hideListbox({ force: true });
-	}
-
-	onHome(event: KeyboardEvent): void {
-		if (!this.hasVisualFocus) {
-			return;
-		}
-
-		event.preventDefault();
-		this.clearVisualFocus();
-		this.$input.setSelectionRange(0, 0);
-	}
-
-	onEnd(event: KeyboardEvent): void {
-		if (!this.hasVisualFocus) {
-			return;
-		}
-
-		event.preventDefault();
-		this.clearVisualFocus();
-
-		const length = this.$input.value.length;
-		this.$input.setSelectionRange(length, length);
-	}
-
-	clearVisualFocus(): void {
-		if (!this.hasVisualFocus) {
-			this.$input.setAttribute('aria-activedescendant', '');
-			return;
-		}
-
-		this.selectedIndex = -1;
-		this.handleUpdate(this.results, this.selectedIndex);
-	}
-
-	handleUpdate(results: string[], selectedIndex: number): void {
-		this.$listbox.innerHTML = '';
-
-		results.forEach((result, index) => {
-			const props = new Props(index, selectedIndex, BASE_CLASS, results.length);
-			const resultHTML = this.renderResult(result, props);
-
-			this.$listbox.insertAdjacentHTML('beforeend', resultHTML);
+			this.listbox.insertAdjacentHTML('beforeend', this.render(label, props));
 		});
 
-		this.$input.setAttribute(
-			'aria-activedescendant',
-			-1 < selectedIndex ? `${BASE_CLASS}-result-${selectedIndex}` : '',
-		);
-
-		if (-1 < selectedIndex) {
-			const active = this.$listbox.querySelector(`#${BASE_CLASS}-result-${selectedIndex}`);
-
-			active?.scrollIntoView({ block: 'nearest' });
-		}
-
-		this.dispatch('Combobox.update', { results, selectedIndex, value: this.value });
+		this.sync(index);
 	}
 
-	private dispatch<T>(
-		name: 'Combobox.loading' | 'Combobox.loaded' | 'Combobox.update' | 'Combobox.submit',
-		detail?: T,
-	): void {
-		this.$input.dispatchEvent(
+	/**
+	 * Reflect selection on existing `[role="option"]` nodes.
+	 * Does not invent markup — options must already have stable `id`s.
+	 */
+	private sync(index: number): void {
+		const elements = [...this.listbox.querySelectorAll<HTMLElement>('[role="option"]')];
+
+		this.options = elements.map((element, i) => {
+			element.setAttribute('aria-selected', i === index ? 'true' : 'false');
+
+			const { id, textContent, dataset } = element;
+			const label = (textContent ?? '').trim();
+
+			return {
+				id,
+				label,
+				value: dataset.value ?? label,
+				element,
+			};
+		});
+	}
+
+	private active(index: number): void {
+		if (-1 < index && this.options[index]) {
+			const { id, element } = this.options[index];
+
+			// Never point activedescendant at a missing / empty id (invalid IDREF).
+			if (id) {
+				this.input.setAttribute('aria-activedescendant', id);
+				element.scrollIntoView({ block: 'nearest' });
+				return;
+			}
+		}
+
+		this.clearActiveDescendant();
+	}
+
+	/** Remove `aria-activedescendant` — empty string is an invalid IDREF. */
+	private clearActiveDescendant(): void {
+		this.input.removeAttribute('aria-activedescendant');
+	}
+
+	private emit(name: EventName, detail?: unknown): void {
+		this.input.dispatchEvent(
 			new CustomEvent(name, {
 				detail,
 				bubbles: true,
@@ -442,137 +422,198 @@ export default class Combobox {
 		);
 	}
 
-	handleLoading(): void {
-		this.loading = true;
-		this.$input.classList.add(LOADING_CLASS);
-		this.$listbox.classList.add(LOADING_CLASS);
-		this.update();
-	}
+	private setLoading(on: boolean): void {
+		this.loading = on;
+		this.input.classList.toggle(LOADING_CLASS, on);
+		this.listbox.classList.toggle(LOADING_CLASS, on);
 
-	handleLoaded(): void {
-		this.loading = false;
-		this.$input.classList.remove(LOADING_CLASS);
-		this.$listbox.classList.remove(LOADING_CLASS);
-		this.update();
-	}
-
-	select = (): void => {
-		const result = this.results[this.selectedIndex];
-
-		if (result) {
-			this.setValue(this.$input, result);
-			this.value = result;
+		if (on) {
+			this.listbox.setAttribute('aria-busy', 'true');
+			return;
 		}
 
-		this.hideListbox({ force: true });
-	};
+		this.listbox.removeAttribute('aria-busy');
+	}
 
+	private detail(option: Option | null, index: number): SelectDetail {
+		const { value = '' } = option ?? {};
+
+		return { option, index, value };
+	}
+
+	/** Open the listbox if needed (runs search when closed / empty). */
 	async ensureOpen(): Promise<boolean> {
-		if (this.expanded && 0 < this.results.length) {
+		if (this.expanded && 0 < this.options.length) {
 			return true;
 		}
 
-		await this.updateListbox(this.$input.value, { openWhenEmpty: true });
+		const { value } = this.input;
 
-		return this.expanded && 0 < this.results.length;
+		await this.run(value, { openWhenEmpty: true });
+
+		return this.expanded && 0 < this.options.length;
 	}
 
-	async updateListbox(
+	private schedule(value: string): void {
+		this.clearDebounce();
+
+		if (value.trim().length < this.minLength) {
+			this.abort();
+			this.searchId += 1;
+			this.clear();
+			this.emit(EVENTS.empty, { value } satisfies EmptyDetail);
+			this.hide({ force: true });
+			return;
+		}
+
+		if (0 < this.debounce) {
+			this.debounceTimer = setTimeout(() => {
+				this.debounceTimer = null;
+				void this.run(value);
+			}, this.debounce);
+			return;
+		}
+
+		void this.run(value);
+	}
+
+	private async run(
 		value: string,
-		{ openWhenEmpty = false }: { openWhenEmpty?: boolean } = {},
+		{ openWhenEmpty = false }: RunOptions = {},
 	): Promise<void> {
+		this.abort();
+		this.abortController = new AbortController();
+
 		const requestId = ++this.searchId;
+		const { signal } = this.abortController;
 
-		this.dispatch('Combobox.loading');
-		this.handleLoading();
+		this.emit(EVENTS.loading);
+		this.setLoading(true);
 
-		const results = await this.search(value);
+		let raw: SearchResult;
 
-		// Ignore stale responses when a newer search has started.
+		try {
+			raw = await this.search(value, { signal });
+		} catch (error) {
+			if (signal.aborted || requestId !== this.searchId) {
+				return;
+			}
+
+			this.setLoading(false);
+			throw error;
+		}
+
 		if (requestId !== this.searchId) {
 			return;
 		}
 
-		this.results = results;
-		this.dispatch('Combobox.loaded');
-		this.handleLoaded();
+		this.apply(raw);
+		this.emit(EVENTS.loaded);
+		this.setLoading(false);
 
-		if (0 === this.results.length) {
-			this.hideListbox({ force: true });
+		if (0 === this.options.length) {
+			this.emit(EVENTS.empty, { value } satisfies EmptyDetail);
+
+			if (this.openOnEmpty) {
+				this.show();
+				return;
+			}
+
+			this.hide({ force: true });
 			return;
 		}
 
 		if (!openWhenEmpty && 0 === value.length && 'list' === this.autocomplete) {
-			// List autocomplete: do not open on empty input unless Arrow keys request it.
-			this.selectedIndex = -1;
-			this.handleUpdate(this.results, this.selectedIndex);
-			this.hideListbox({ force: true, clearResults: false });
+			this.index = -1;
+			this.refresh(this.index);
+			this.hide({ force: true, clear: false });
 			return;
 		}
 
-		this.selectedIndex = this.autoselect ? 0 : -1;
-		this.handleUpdate(this.results, this.selectedIndex);
-		this.showListbox();
+		this.index = this.autoselect ? 0 : -1;
+		this.refresh(this.index);
+		this.show();
 	}
 
-	showListbox(): void {
-		this.$listbox.classList.add(ACTIVE_CLASS);
-		this.$listbox.removeAttribute('hidden');
-		this.$input.setAttribute('aria-expanded', 'true');
-		this.$button?.setAttribute('aria-expanded', 'true');
+	private apply(raw: SearchResult): void {
+		if (Array.isArray(raw)) {
+			if (0 === raw.length) {
+				this.clear({ clearDom: 'managed' === this.mode });
+				return;
+			}
+
+			if ('string' === typeof raw[0]) {
+				this.build(-1, raw as string[]);
+				return;
+			}
+
+			this.replace(raw as HTMLElement[]);
+			return;
+		}
+
+		const { html, options } = raw;
+
+		if (html != null && 'external' === this.mode) {
+			this.listbox.innerHTML = html;
+			this.sync(-1);
+			return;
+		}
+
+		if (options) {
+			if (0 === options.length) {
+				this.clear({ clearDom: true });
+				return;
+			}
+
+			if ('string' === typeof options[0]) {
+				this.build(-1, options as string[]);
+				return;
+			}
+
+			this.replace(options as HTMLElement[]);
+			return;
+		}
+
+		if ('external' === this.mode) {
+			this.sync(-1);
+			return;
+		}
+
+		this.clear({ clearDom: true });
+	}
+
+	private replace(elements: HTMLElement[]): void {
+		this.listbox.innerHTML = '';
+		elements.forEach(element => {
+			this.listbox.appendChild(element);
+		});
+		this.sync(-1);
+	}
+
+	private clear({ clearDom = true }: { clearDom?: boolean } = {}): void {
+		this.options = [];
+		this.index = -1;
+
+		if (clearDom) {
+			this.listbox.innerHTML = '';
+		}
+	}
+
+	private expand(): void {
+		this.input.setAttribute('aria-expanded', 'true');
+		this.button?.setAttribute('aria-expanded', 'true');
 		this.expanded = true;
-		this.update();
 	}
 
-	hideListbox({
-		force = false,
-		clearResults = true,
-	}: {
-		force?: boolean;
-		clearResults?: boolean;
-	} = {}): void {
-		if (!force && !this.expanded) {
-			return;
+	private clearDebounce(): void {
+		if (this.debounceTimer) {
+			clearTimeout(this.debounceTimer);
+			this.debounceTimer = null;
 		}
-
-		const selectedResult = this.results[this.selectedIndex];
-
-		if (this.autoselect && selectedResult) {
-			this.setValue(this.$input, selectedResult);
-			this.value = selectedResult;
-		}
-
-		this.selectedIndex = -1;
-
-		if (clearResults) {
-			this.results = [];
-			this.handleUpdate(this.results, this.selectedIndex);
-		} else {
-			this.$input.setAttribute('aria-activedescendant', '');
-		}
-
-		this.$listbox.classList.remove(ACTIVE_CLASS);
-		this.$listbox.setAttribute('hidden', '');
-		this.$input.setAttribute('aria-expanded', 'false');
-		this.$input.setAttribute('aria-activedescendant', '');
-		this.$button?.setAttribute('aria-expanded', 'false');
-		this.expanded = false;
-		this.update();
 	}
 
-	renderResult(result: string, props: Props): string {
-		return this.getValue(result, props);
-	}
-
-	show(): void {
-		this.showListbox();
-	}
-
-	hide(): void {
-		this.hideListbox({ force: true });
-	}
-
-	update(): void {
-		// Hook for subclasses / consumers.
+	private abort(): void {
+		this.abortController?.abort();
+		this.abortController = null;
 	}
 }

@@ -1,12 +1,22 @@
 import Combobox from './Combobox';
 
 export type {
-	ComboboxOptions,
-	ComboboxSubmitDetail,
-	ComboboxUpdateDetail,
+	EmptyDetail,
+	EventName,
+	HideOptions,
+	Mode,
+	OnSelect,
+	Option,
+	Options,
+	Render,
+	SearchContext,
 	SearchFn,
-	SetValueFn,
-	GetValueFn,
-} from './Combobox';
+	SearchResult,
+	SelectDetail,
+	SelectMode,
+	UpdateDetail,
+	Write,
+} from './types';
+export { EVENTS } from './types';
 export { Combobox };
 export default Combobox;

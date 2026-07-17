@@ -1,19 +1,21 @@
 export default class Props {
 	id: string;
-	class: string;
+	role: string;
 	'aria-posinset': number;
 	'aria-setsize': number;
-	role: string;
 	'aria-selected'?: string;
 
-	constructor(index: number, selectedIndex: number, baseClass: string, size: number) {
-		this.id = `${baseClass}-result-${index}`;
-		this.class = `list-group-item list-group-item-action ${baseClass}-result`;
+	/**
+	 * @param prefix — Listbox `id` (HTML source of truth). Scopes option ids
+	 * when several comboboxes share the page.
+	 */
+	constructor(index: number, selected: number, prefix: string, size: number) {
+		this.id = `${prefix}-option-${index}`;
+		this.role = 'option';
 		this['aria-posinset'] = index + 1;
 		this['aria-setsize'] = size;
-		this.role = 'option';
 
-		if (index === selectedIndex) {
+		if (index === selected) {
 			this['aria-selected'] = 'true';
 		}
 	}

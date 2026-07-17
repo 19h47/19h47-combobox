@@ -1,6 +1,6 @@
 {
 	"name": "@19h47/combobox",
-	"version": "1.0.0",
+	"version": "2.0.0",
 	"description": "Accessible editable combobox with list autocomplete (W3C APG)",
 	"keywords": [
 		"combobox",

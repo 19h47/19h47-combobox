@@ -20,21 +20,23 @@
 		/>
 
 		<style>
-			.list-group-item[aria-selected='true'] {
+			.list-group-item[aria-selected='true'],
+			[role='option'][aria-selected='true'] {
 				color: #212529;
 				text-decoration: none;
 				background-color: #e9ecef;
 				border-color: #adb5bd;
 			}
 
-			ul[role='listbox']:not(.is-active) {
+			ul[role='listbox']:not(.is-active),
+			div[role='listbox']:not(.is-active) {
 				display: none !important;
-				max-height: 16rem;
-				overflow: auto;
 			}
 
-			ul[role='listbox'].is-active {
-				display: block !important;
+			ul[role='listbox'].is-active,
+			div[role='listbox'].is-active {
+				display: flex !important;
+				flex-direction: column;
 				max-height: 16rem;
 				overflow: auto;
 			}
@@ -48,6 +50,39 @@
 				flex-shrink: 0;
 			}
 
+			.Combobox__results {
+				position: relative;
+			}
+
+			.Combobox__status {
+				display: none;
+			}
+
+			.Combobox__status.is-visible {
+				display: block;
+			}
+
+			.ComboboxOption {
+				display: block;
+				padding: 0.5rem 1rem;
+				color: inherit;
+				text-decoration: none;
+			}
+
+			.ComboboxOption:hover {
+				background-color: #f8f9fa;
+			}
+
+			.ComboboxGroup__label {
+				margin: 0;
+				padding: 0.35rem 1rem;
+				font-size: 0.75rem;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				background: #f1f3f5;
+			}
+
 			.EventLog {
 				font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 				font-size: 0.85rem;
@@ -55,7 +90,7 @@
 				overflow-y: auto;
 			}
 		</style>
-		<script type="module" crossorigin src="./assets/index-aBzRxUTV.js"></script>
+		<script type="module" crossorigin src="./assets/index-Cnfuqpth.js"></script>
 	</head>
 
 	<body>
@@ -69,8 +104,9 @@
 						Editable combobox with
 						<strong>list autocomplete</strong>
 						(manual selection), illustrated with an AD&amp;D 2<sup>nd</sup> edition
-						bestiary — local filter and async
-						<code>fetch</code>.
+						bestiary —
+						<code>managed</code>, async <code>fetch</code>, and
+						<code>external</code> rich results.
 					</p>
 				</div>
 			</div>
@@ -80,8 +116,9 @@
 					<section class="border rounded p-3 h-100" aria-labelledby="local-label">
 						<h2 class="h4" id="local-label">Undermountain bestiary</h2>
 						<p class="text-muted small">
-							Synchronous <code>search</code> over a local AD&amp;D 2e monster list,
-							with an optional open button (<code>tabindex="-1"</code>).
+							<code>mode: 'managed'</code> (default) — synchronous
+							<code>search</code> over a local list, with an optional open button
+							(<code>tabindex="-1"</code>).
 						</p>
 
 						<label class="form-label fw-semibold" for="combobox-local">Monster</label>
@@ -121,9 +158,11 @@
 							class="bg-light border rounded p-3 mt-3 mb-0 small"
 						><code class="language-javascript">const combobox = new Combobox($input, $listbox, {
   button,
-  search: input => {
+  render: (result, props) =&gt;
+    `&lt;li class="list-group-item"${props}&gt;${result}&lt;/li&gt;`,
+  search: (input, { signal }) =&gt; {
     if (input.length &lt; 1) return monsters;
-    return monsters.filter(name =>
+    return monsters.filter(name =&gt;
       name.toLowerCase().startsWith(input.toLowerCase()),
     );
   },
@@ -137,10 +176,10 @@ combobox.init();</code></pre>
 					<section class="border rounded p-3 h-100" aria-labelledby="api-label">
 						<h2 class="h4" id="api-label">Scroll of summoning</h2>
 						<p class="text-muted small">
-							Same pattern with an asynchronous
-							<code>search</code>
-							that
-							<code>fetch</code>es the bestiary JSON — stale responses are ignored.
+							Async <code>search</code> with <code>fetch</code>,
+							<code>AbortSignal</code>, and event log
+							(<code>loading</code> / <code>loaded</code> / <code>submit</code> /
+							<code>update</code>).
 						</p>
 
 						<label class="form-label fw-semibold" for="combobox-api">Monster</label>
@@ -175,16 +214,99 @@ combobox.init();</code></pre>
 						<pre
 							class="bg-light border rounded p-3 mt-3 mb-0 small"
 						><code class="language-javascript">const combobox = new Combobox($input, $listbox, {
-  search: async input => {
-    const response = await fetch(monstersUrl);
+  render: (result, props) =&gt;
+    `&lt;li class="list-group-item"${props}&gt;${result}&lt;/li&gt;`,
+  search: async (input, { signal }) =&gt; {
+    const response = await fetch(monstersUrl, { signal });
     const monsters = await response.json();
-
     if (input.length &lt; 1) return monsters;
-
-    return monsters.filter(name =>
+    return monsters.filter(name =&gt;
       name.toLowerCase().startsWith(input.toLowerCase()),
     );
   },
+});
+
+$input.addEventListener('combobox:submit', ({ detail }) =&gt; {
+  console.log(detail.value, detail.option);
+});</code></pre>
+					</section>
+				</div>
+			</div>
+
+			<div class="row g-4 mt-1">
+				<div class="col-12">
+					<section class="border rounded p-3" aria-labelledby="external-label">
+						<h2 class="h4" id="external-label">Compendium search (external)</h2>
+						<p class="text-muted small mb-3">
+							<code>mode: 'external'</code> +
+							<code>selectMode: 'custom'</code> — grouped HTML, debounce,
+							<code>minLength</code>, <code>openOnEmpty</code>, and
+							<code>combobox:empty</code>. Enter on a focused option follows the
+							link; Enter without focus would submit a parent form.
+						</p>
+
+						<form id="external-form" action="#" method="get" class="mb-2" role="search">
+							<label class="form-label fw-semibold" for="combobox-external"
+								>Query</label
+							>
+							<input
+								id="combobox-external"
+								class="form-control"
+								type="search"
+								name="q"
+								role="combobox"
+								aria-autocomplete="list"
+								aria-expanded="false"
+								aria-controls="listbox-external"
+								autocomplete="off"
+								placeholder="Type at least 2 characters…"
+							/>
+
+							<div class="Combobox__results mt-2">
+								<div
+									id="listbox-external"
+									class="list-group border rounded"
+									role="listbox"
+									aria-label="Search results"
+									hidden
+								></div>
+								<p
+									id="external-status"
+									class="Combobox__status alert alert-light border mb-0"
+									role="status"
+								></p>
+								<p
+									id="external-live"
+									class="visually-hidden"
+									aria-live="polite"
+									aria-atomic="true"
+								></p>
+							</div>
+						</form>
+
+						<p class="small text-muted mb-2" id="external-hint" aria-live="polite">
+							Idle — try “be”, “mi”, or “xx”.
+						</p>
+
+						<pre
+							class="bg-light border rounded p-3 mb-0 small"
+						><code class="language-javascript">const combobox = new Combobox($input, $listbox, {
+  mode: 'external',
+  selectMode: 'custom',
+  debounce: 280,
+  minLength: 2,
+  openOnEmpty: true,
+  search: async (query, { signal }) => {
+    const html = await renderGroupedResults(query, signal);
+    return { html };
+  },
+  onSelect: ({ option }) => {
+    option?.element.querySelector('a')?.click();
+  },
+});
+
+$input.addEventListener('combobox:empty', ({ detail }) => {
+  showNoResults(detail.value);
 });</code></pre>
 					</section>
 				</div>
@@ -208,7 +330,7 @@ combobox.init();</code></pre>
 										<td>Open list and move to first option</td>
 									</tr>
 									<tr>
-										<td><kbd>Alt</kbd> + <kbd>↓</kbd></td>
+										<td><kbd>Alt</kbd> + <kbd>↓</kbd> / <kbd>↑</kbd></td>
 										<td>Open list without selecting</td>
 									</tr>
 									<tr>
@@ -217,7 +339,14 @@ combobox.init();</code></pre>
 									</tr>
 									<tr>
 										<td><kbd>Enter</kbd></td>
-										<td>Choose focused option, or close</td>
+										<td>
+											Accept focused option; without focus, close and allow
+											form submit
+										</td>
+									</tr>
+									<tr>
+										<td><kbd>Tab</kbd></td>
+										<td>Accept focused option, otherwise close</td>
 									</tr>
 									<tr>
 										<td><kbd>Escape</kbd></td>
@@ -242,11 +371,21 @@ combobox.init();</code></pre>
 								(and button)
 							</li>
 							<li>
-								<code>role="listbox"</code> + options with
-								<code>aria-selected</code> when active
+								Listbox has a stable <code>id</code>; options use
+								<code>aria-selected</code> when visually focused
 							</li>
 							<li>
 								<code>aria-activedescendant</code> on the input while navigating
+								(attribute removed when inactive)
+							</li>
+							<li>
+								<code>aria-busy</code> on the listbox while
+								<code>search</code> is in flight
+							</li>
+							<li>
+								In <code>external</code> mode, group headers are not options —
+								only <code>[role="option"]</code> participate; each option needs
+								a stable <code>id</code>
 							</li>
 						</ul>
 					</section>
